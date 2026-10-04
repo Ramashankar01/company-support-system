@@ -1,0 +1,29 @@
+/* Branding page. The preview is a fixed LIGHT-theme sample: the brand colour is set on this wrapper only (never on the document), and the
+   derived tokens are redeclared here because custom properties that reference --brand-base are resolved where they are declared (:root). */
+.scope {
+  color-scheme: light;
+  --brand: var(--brand-base);
+  --brand-ink: #ffffff;
+  --brand-text: color-mix(in srgb, var(--brand-base) 82%, #000);
+  --brand-soft: color-mix(in srgb, var(--brand-base) 9%, #ffffff);
+  --brand-line: color-mix(in srgb, var(--brand-base) 28%, #ffffff);
+  --focus: 0 0 0 3px color-mix(in srgb, var(--brand-base) 35%, transparent);
+  --surface: #ffffff; --surface-2: #f1f3f8; --surface-3: #e9ecf3;
+  --ink: #0f1626; --ink-2: #364152; --muted: #5a6577; --line: #e2e6ee; --line-strong: #c9d0dc;
+  background: var(--surface); color: var(--ink);
+  border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; display: grid; gap: 16px;
+}
+.sample { display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: center; }
+.sample a { text-decoration: underline; font-weight: 550; }
+.nav { display: grid; gap: 2px; max-width: 260px; }
+.nav :global(a) { pointer-events: none; }
+
+.swatchRow { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.swatch { width: 64px; height: 44px; border-radius: var(--radius-sm); display: grid; place-items: center; color: #fff; font-weight: 700; border: 1px solid var(--line); flex: none; }
+.verdict { min-width: 0; flex: 1 1 220px; }
+.verdict strong { font-variant-numeric: tabular-nums; }
+
+.pickRow { display: flex; gap: 10px; align-items: center; }
+.pickRow input[type="text"] { max-width: 168px; font-family: var(--mono); }
+.counter { display: flex; justify-content: space-between; gap: 12px; }
+.actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }

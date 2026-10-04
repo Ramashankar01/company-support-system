@@ -1,0 +1,26 @@
+# systemd unit for the Next.js web app.   Install: sudo cp deploy/support-web.service /etc/systemd/system/ && sudo systemctl enable --now support-web
+[Unit]
+Description=Customer support platform web
+After=network-online.target support-api.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=support
+Group=support
+WorkingDirectory=/opt/support/apps/web
+Environment=NODE_ENV=production
+Environment=PORT=3100
+Environment=HOSTNAME=127.0.0.1
+ExecStart=/usr/bin/node /opt/support/node_modules/next/dist/bin/next start -p 3100 -H 127.0.0.1
+Restart=on-failure
+RestartSec=3
+
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/support/apps/web/.next
+
+[Install]
+WantedBy=multi-user.target

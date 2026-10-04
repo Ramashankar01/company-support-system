@@ -1,0 +1,12 @@
+node_modules
+.env
+*.db
+*.db-journal
+dist
+.next
+uploads
+
+.next-build
+
+ui-audit
+.next-audit

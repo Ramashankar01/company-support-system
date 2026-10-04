@@ -1,0 +1,15 @@
+# Optional: local PostgreSQL for when you switch off SQLite.
+#   docker compose up -d postgres
+#   npm run db:switch -- postgresql "postgresql://app:app@localhost:5432/support?schema=public"
+#   npm run db:migrate && npm run db:seed
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: app
+      POSTGRES_DB: support
+    ports: ["5432:5432"]
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+volumes:
+  pgdata:

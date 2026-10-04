@@ -1,0 +1,35 @@
+# systemd unit for the API.   Install: sudo cp deploy/support-api.service /etc/systemd/system/ && sudo systemctl enable --now support-api
+# Layout assumed: code in /opt/support (built with `npm ci && npm run db:generate && npm run build`),
+# secrets in /etc/support/support.env (chmod 600, owned by root), data in /var/lib/support.
+[Unit]
+Description=Customer support platform API
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=support
+Group=support
+WorkingDirectory=/opt/support
+EnvironmentFile=/etc/support/support.env
+Environment=NODE_ENV=production
+ExecStart=/usr/bin/node dist/api/main.mjs
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=20
+KillSignal=SIGTERM
+
+# hardening: the service can only write to its data directories
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/support /opt/support/packages/db/prisma
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+LockPersonality=true
+LimitNOFILE=65536
+
+[Install]
+WantedBy=multi-user.target

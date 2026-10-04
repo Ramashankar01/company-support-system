@@ -1,0 +1,4 @@
+{
+  "extends": "./tsconfig.json",
+  "include": [".next-audit/types/**/*.ts", "next-env.d.ts", "src/**/*.ts", "src/**/*.tsx"]
+}

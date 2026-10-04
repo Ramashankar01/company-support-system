@@ -1,0 +1,7 @@
+/* Section tabs for the analytics page (tablist). Colours are design-system tokens from globals.css. */
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-bottom: 16px; overflow-x: auto; }
+.tab { flex: none; border: 0; border-bottom: 2px solid transparent; border-radius: 8px 8px 0 0; margin-bottom: -1px; box-shadow: none; background: transparent; color: var(--muted); font-weight: 600; }
+.tab:hover:not(:disabled) { background: var(--surface-2); color: var(--ink); }
+.tab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--brand); }
+.tab:focus-visible { border-radius: 8px; }
+.panel:focus-visible { outline-offset: 4px; border-radius: var(--radius-sm); }
