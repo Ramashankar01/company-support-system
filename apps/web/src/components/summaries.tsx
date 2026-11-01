@@ -29,7 +29,7 @@ export function AgentSummary({ onSelect }: { onSelect(v: QueueView): void }) {
           <StatTile label="My open tickets" value={String(d.mine.open)} hint={d.mine.waiting ? `${d.mine.waiting} waiting on customer` : undefined} onClick={() => onSelect('mine')} />
           <StatTile label="My SLA at risk" value={String(d.mine.slaAtRisk)} hint="deadline close" onClick={() => onSelect('mine_at_risk')} />
           <StatTile label="My SLA breached" value={String(d.mine.slaBreached)} hint="deadline missed" onClick={() => onSelect('mine_breached')} />
-          {ai && <StatTile label="My AI risk alerts" value={String(d.mine.highRisk)} hint="high escalation risk" />}
+          {ai && <StatTile label="My AI risk alerts" value={String(d.mine.highRisk)} hint="high escalation risk" onClick={() => onSelect('mine_high_risk')} />}
           <StatTile label="Resolved today" value={String(d.mine.resolvedToday)} />
         </div>
       )}
@@ -41,7 +41,7 @@ export function AgentSummary({ onSelect }: { onSelect(v: QueueView): void }) {
           <StatTile label="Escalated" value={String(d.queue.escalated)} hint="above the first level" />
           <StatTile label="SLA at risk" value={String(d.queue.slaAtRisk)} onClick={() => onSelect('at_risk')} />
           <StatTile label="SLA breached" value={String(d.queue.slaBreached)} onClick={() => onSelect('breached')} />
-          {ai && <StatTile label="AI risk alerts" value={String(d.queue.highRisk)} />}
+          {ai && <StatTile label="AI risk alerts" value={String(d.queue.highRisk)} hint="high escalation risk" onClick={() => onSelect('high_risk')} />}
           <StatTile label="Waiting for customer" value={String(d.queue.waitingForCustomer)} onClick={() => onSelect('waiting')} />
         </div>
       )}

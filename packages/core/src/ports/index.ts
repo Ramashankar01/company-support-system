@@ -132,6 +132,7 @@ export interface NotificationRuleRecord { id: string; tenantId: string; event: s
 export interface TicketQuery {
   requesterId?: string; assigneeId?: string; unassigned?: boolean; statusId?: string; statusKind?: string; priorityId?: string;
   categoryId?: string; departmentId?: string; levelId?: string; slaState?: 'breached' | 'at_risk'; search?: string; limit?: number; offset?: number;
+  risk?: 'high' | 'medium' | 'low';
 }
 
 /** Generic CRUD for small per-tenant configuration tables. */
@@ -210,7 +211,7 @@ export interface TenantScopedRepos {
     get(id: string): Promise<TicketRecord | null>;
     list(q: TicketQuery): Promise<Page<TicketRecord>>;
     update(id: string, d: TicketPatch): Promise<TicketRecord | null>;
-    addMessage(d: { id: string; ticketId: string; authorId: string | null; kind: string; body: string }): Promise<TicketMessageRecord>;
+    addMessage(d: { id: string; ticketId: string; authorId: string | null; kind: string; body: string; createdAt?: Date }): Promise<TicketMessageRecord>;
     listMessages(ticketId: string, includeInternal: boolean): Promise<TicketMessageRecord[]>;
     addAttachment(d: { id: string; ticketId: string; messageId?: string | null; filename: string; mime: string; size: number; storageKey: string; uploadedBy?: string | null }): Promise<TicketAttachmentRecord>;
     listAttachments(ticketId: string): Promise<TicketAttachmentRecord[]>;

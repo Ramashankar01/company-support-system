@@ -236,6 +236,16 @@ function tenantRepos(prisma: PrismaClient, tenantId: string): TenantScopedRepos 
             ? { OR: [{ firstResponseBreachedAt: { not: null } }, { resolutionBreachedAt: { not: null } }] }
             : { OR: [{ firstResponseWarnedAt: { not: null }, firstResponseBreachedAt: null }, { resolutionWarnedAt: { not: null }, resolutionBreachedAt: null }] });
         }
+        if (q.risk) {
+          const minScore = q.risk === 'high' ? 70 : q.risk === 'medium' ? 40 : 0;
+          const maxScore = q.risk === 'high' ? 100 : q.risk === 'medium' ? 69 : 39;
+          const matches = await db.ticketAiAnalysis.findMany({
+            where: { riskScore: { gte: minScore, lte: maxScore } },
+            select: { ticketId: true },
+          });
+          const ids = matches.map((m: any) => m.ticketId);
+          and.push({ id: { in: ids } });
+        }
         if (and.length) where.AND = and;
         const [rows, total] = await Promise.all([
           db.ticket.findMany({ where, orderBy: { createdAt: 'desc' }, take: Math.min(q.limit ?? 50, 200), skip: q.offset ?? 0 }),

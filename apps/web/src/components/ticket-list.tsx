@@ -15,6 +15,7 @@ export const VIEWS = [
   { key: 'unassigned', label: 'Unassigned', query: 'unassigned=true' },
   { key: 'mine', label: 'Assigned to me', query: 'assignee=me&statusKind=open' },
   { key: 'waiting', label: 'Waiting', query: 'statusKind=waiting' },
+  { key: 'high_risk', label: 'AI high risk', query: 'risk=high&statusKind=open' },
   { key: 'breached', label: 'SLA breached', query: 'sla=breached' },
   { key: 'at_risk', label: 'SLA at risk', query: 'sla=at_risk' },
   { key: 'resolved', label: 'Resolved', query: 'statusKind=resolved' },
@@ -22,6 +23,7 @@ export const VIEWS = [
   // reached from the "My work" tiles, so a tile's number matches the list it opens
   { key: 'mine_breached', label: 'My SLA breached', query: 'assignee=me&sla=breached', hidden: true },
   { key: 'mine_at_risk', label: 'My SLA at risk', query: 'assignee=me&sla=at_risk', hidden: true },
+  { key: 'mine_high_risk', label: 'My AI high risk', query: 'assignee=me&risk=high&statusKind=open', hidden: true },
 ] as const;
 export type QueueView = (typeof VIEWS)[number]['key'];
 

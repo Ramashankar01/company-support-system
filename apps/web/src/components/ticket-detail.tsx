@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import Link from 'next/link';
-import { ArrowUpRight, Bot, Clock, FileText, Lock, Paperclip, Send, Sparkles, Star, X } from 'lucide-react';
+import { AlertTriangle, ArrowUpRight, Bot, Clock, FileText, Lock, Paperclip, Send, Sparkles, Star, X } from 'lucide-react';
 import { api, downloadFile, uploadFile } from '@/lib/api';
 import { useAuth } from '@/components/auth';
 import { fmtDuration, slaSummary, useTicketConfig, type AiAnalysis, type Attachment, type Escalation, type Message, type Ticket } from '@/lib/tickets';
@@ -17,6 +17,21 @@ type Edit = Partial<Pick<Ticket, 'statusId' | 'priorityId' | 'categoryId' | 'dep
 function FileList({ list, onOpen }: { list: Attachment[]; onOpen(a: Attachment): void }) {
   if (!list.length) return null;
   return <div className="files">{list.map((a) => <button key={a.id} className="file" onClick={() => onOpen(a)}><Paperclip size={14} aria-hidden />{a.filename}<span className="muted">{fmtSize(a.size)}</span></button>)}</div>;
+}
+
+function SentimentBadge({ score }: { score?: number }) {
+  if (score === undefined || typeof score !== 'number') return null;
+  const tone = score <= -0.2 ? 'bad' : score >= 0.2 ? 'ok' : '';
+  const label = score <= -0.6 ? 'Very negative' : score <= -0.2 ? 'Negative' : score < 0.2 ? 'Neutral' : score < 0.6 ? 'Positive' : 'Very positive';
+  return (
+    <span
+      className={`badge ${tone}`}
+      title={`Real-time sentiment score: ${score >= 0 ? '+' : ''}${score.toFixed(2)}`}
+      style={{ marginLeft: 8, fontSize: 11, verticalAlign: 'middle' }}
+    >
+      {label} ({score >= 0 ? '+' : ''}{score.toFixed(2)})
+    </span>
+  );
 }
 
 export function TicketDetail({ id, base }: { id: string; base: '/customer' | '/agent' }) {
@@ -198,7 +213,10 @@ export function TicketDetail({ id, base }: { id: string; base: '/customer' | '/a
           <div className="msg">
             <Avatar name={requesterName} />
             <div className="bubble">
-              <div className="meta"><b>{requesterName}</b><time dateTime={t.createdAt} title={fmtDateTime(t.createdAt)}>{timeAgo(t.createdAt)}</time></div>
+              <div className="meta">
+                <span><b>{requesterName}</b>{staff && aiOn && a && <SentimentBadge score={a.sentimentTrend[0]} />}</span>
+                <time dateTime={t.createdAt} title={fmtDateTime(t.createdAt)}>{timeAgo(t.createdAt)}</time>
+              </div>
               <div className="body">{t.description}</div>
               <FileList list={attachmentsFor(null)} onOpen={download} />
               {shownFields.length > 0 && (
@@ -212,21 +230,35 @@ export function TicketDetail({ id, base }: { id: string; base: '/customer' | '/a
             </div>
           </div>
 
-          {d.messages.map((m) => m.kind === 'system' ? (
-            <div key={m.id} className="event"><span>{m.body} · <time dateTime={m.createdAt} title={fmtDateTime(m.createdAt)}>{timeAgo(m.createdAt)}</time></span></div>
-          ) : (
-            <div key={m.id} className={`msg${m.kind === 'internal' ? ' internal' : ''}${m.authorId === session?.user.id ? ' mine' : ''}`}>
-              <Avatar name={nameOf(m.authorId)} staff={m.authorId !== t.requesterId} />
-              <div className="bubble">
-                <div className="meta">
-                  <span><b>{nameOf(m.authorId)}</b>{m.kind === 'internal' && <span className="badge warn" style={{ marginLeft: 8 }}><Lock size={11} aria-hidden />Internal note</span>}</span>
-                  <time dateTime={m.createdAt} title={fmtDateTime(m.createdAt)}>{timeAgo(m.createdAt)}</time>
+          {(() => {
+            let custMsgIdx = 0;
+            return d.messages.map((m) => {
+              if (m.kind === 'system') {
+                return (
+                  <div key={m.id} className="event"><span>{m.body} · <time dateTime={m.createdAt} title={fmtDateTime(m.createdAt)}>{timeAgo(m.createdAt)}</time></span></div>
+                );
+              }
+              const isCustomer = m.authorId === t.requesterId;
+              const sentimentIdx = isCustomer ? ++custMsgIdx : null;
+              return (
+                <div key={m.id} className={`msg${m.kind === 'internal' ? ' internal' : ''}${m.authorId === session?.user.id ? ' mine' : ''}`}>
+                  <Avatar name={nameOf(m.authorId)} staff={!isCustomer} />
+                  <div className="bubble">
+                    <div className="meta">
+                      <span>
+                        <b>{nameOf(m.authorId)}</b>
+                        {m.kind === 'internal' && <span className="badge warn" style={{ marginLeft: 8 }}><Lock size={11} aria-hidden />Internal note</span>}
+                        {staff && aiOn && a && isCustomer && sentimentIdx !== null && <SentimentBadge score={a.sentimentTrend[sentimentIdx]} />}
+                      </span>
+                      <time dateTime={m.createdAt} title={fmtDateTime(m.createdAt)}>{timeAgo(m.createdAt)}</time>
+                    </div>
+                    <div className="body">{m.body}</div>
+                    <FileList list={attachmentsFor(m.id)} onOpen={download} />
+                  </div>
                 </div>
-                <div className="body">{m.body}</div>
-                <FileList list={attachmentsFor(m.id)} onOpen={download} />
-              </div>
-            </div>
-          ))}
+              );
+            });
+          })()}
 
           {!staff && (status?.kind === 'resolved' || status?.kind === 'closed') && (
             <section className="card" aria-labelledby="rate-h">
@@ -326,6 +358,15 @@ export function TicketDetail({ id, base }: { id: string; base: '/customer' | '/a
                 <p className="field-hint" style={{ marginTop: -4 }}>Suggestions only. You decide.</p>
                 {a ? (
                   <>
+                    {(a.riskScore >= 70 || a.riskAlertedAt) && (
+                      <div style={{ background: 'var(--danger-soft, #fef2f2)', border: '1px solid var(--danger, #ef4444)', borderRadius: 6, padding: '8px 10px', margin: '8px 0', display: 'flex', alignItems: 'center', gap: 8, color: 'var(--danger, #b91c1c)' }}>
+                        <AlertTriangle size={16} aria-hidden style={{ flexShrink: 0 }} />
+                        <div style={{ fontSize: 12 }}>
+                          <strong>Supervisor Alert Active</strong>
+                          <div>{a.riskAlertedAt ? `Automated alert dispatched ${timeAgo(a.riskAlertedAt)}` : 'Escalation risk exceeds safety threshold (≥70%)'}</div>
+                        </div>
+                      </div>
+                    )}
                     <div className="row spread"><strong>Escalation risk</strong><span className={`badge ${riskTone}`}>{a.riskScore}%</span></div>
                     <div className="meter mt-sm" role="img" aria-label={`Risk ${a.riskScore} percent`} style={{ color: `var(--${riskTone === 'bad' ? 'danger' : riskTone === 'warn' ? 'warn' : 'ok'})` }}><div style={{ width: `${a.riskScore}%` }} /></div>
                     <p style={{ margin: '10px 0 4px' }}>Sentiment: <strong>{a.sentiment.replace('_', ' ')}</strong>{a.sentimentTrend.length > 1 && <span className="muted"> ({a.sentimentTrend.map((x) => x.toFixed(1)).join(' → ')})</span>}</p>

@@ -122,7 +122,7 @@ export interface DashboardInput {
   /** Tickets created or resolved from the previous period start through the end of the range. */
   facts: TicketFact[]; truncated: boolean; active: TicketFact[];
   escalations: { ticketId: string; createdAt: Date; auto: boolean }[];
-  analyses: Record<string, { sentiment: string; riskScore: number }>;
+  analyses: Record<string, { sentiment: string; riskScore: number; sentimentScore?: number }>;
   ratings: RatingRecord[];
   statuses: StatusRecord[]; priorities: PriorityRecord[];
   categories: { id: string; name: string }[]; departments: { id: string; name: string }[]; users: { id: string; name: string }[];
@@ -162,12 +162,18 @@ export function buildTenantDashboard(i: DashboardInput) {
     for (const t of rows) { const k = key(t) ?? '__none__'; (m.get(k) ?? m.set(k, []).get(k)!).push(t); }
     return m;
   };
-  const byDept = [...count(created, (t) => t.departmentId).entries()].map(([id, ts]) => ({
-    id: id === '__none__' ? null : id, name: id === '__none__' ? 'No department' : i.departments.find((d) => d.id === id)?.name ?? 'Deleted department',
-    created: ts.length, resolved: ts.filter((t) => t.resolvedAt).length,
-    avgResolutionMin: round1(mean(ts.filter((t) => t.resolvedAt).map((t) => minutes(t.createdAt, t.resolvedAt!)))),
-    slaPct: slaPct(ts, 'resolution', now),
-  })).sort((a, b) => b.created - a.created);
+  const byDept = [...count(created, (t) => t.departmentId).entries()].map(([id, ts]) => {
+    const scores = ts.map((t) => i.analyses[t.id]?.sentimentScore).filter((x): x is number => typeof x === 'number');
+    const highRisks = ts.filter((t) => (i.analyses[t.id]?.riskScore ?? 0) >= i.riskThreshold).length;
+    return {
+      id: id === '__none__' ? null : id, name: id === '__none__' ? 'No department' : i.departments.find((d) => d.id === id)?.name ?? 'Deleted department',
+      created: ts.length, resolved: ts.filter((t) => t.resolvedAt).length,
+      avgResolutionMin: round1(mean(ts.filter((t) => t.resolvedAt).map((t) => minutes(t.createdAt, t.resolvedAt!)))),
+      slaPct: slaPct(ts, 'resolution', now),
+      avgSentiment: scores.length ? round1(mean(scores)) : null,
+      highRiskCount: highRisks,
+    };
+  }).sort((a, b) => b.created - a.created);
 
   const catRows = [...count(created, (t) => t.categoryId).entries()].map(([id, ts]) => ({
     id: id === '__none__' ? null : id, name: id === '__none__' ? 'Uncategorised' : i.categories.find((c) => c.id === id)?.name ?? 'Deleted category', count: ts.length,
@@ -233,7 +239,7 @@ export type TenantDashboard = ReturnType<typeof buildTenantDashboard>;
 
 export function buildAgentDashboard(i: {
   userId: string; now: Date; active: TicketFact[]; resolvedToday: TicketFact[];
-  analyses: Record<string, { sentiment: string; riskScore: number }>; statuses: StatusRecord[]; firstLevelId: string | null; riskThreshold: number; topPriorityId: string | null;
+  analyses: Record<string, { sentiment: string; riskScore: number; sentimentScore?: number }>; statuses: StatusRecord[]; firstLevelId: string | null; riskThreshold: number; topPriorityId: string | null;
 }) {
   const kind = new Map(i.statuses.map((s) => [s.id, s.kind]));
   const mine = i.active.filter((t) => t.assigneeId === i.userId);

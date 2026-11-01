@@ -36,6 +36,7 @@ const messageBody = z.object({ body: z.string().trim().min(1).max(20000), intern
 const listQuery = page.extend({
   status: uuid.optional(), statusKind: z.enum(STATUS_KINDS).optional(), priority: uuid.optional(), category: uuid.optional(),
   department: uuid.optional(), level: uuid.optional(), sla: z.enum(['breached', 'at_risk']).optional(), assignee: z.string().optional(), unassigned: z.enum(['true', 'false']).optional(), q: z.string().max(100).optional(),
+  risk: z.enum(['high', 'medium', 'low']).optional(),
 });
 
 // Cheap content sniffing so a renamed executable cannot ride in under an allowed extension.
@@ -219,6 +220,7 @@ export async function ticketRoutes(app: FastifyInstance, deps: Deps) {
     const r = await R(req).tickets.list({
       requesterId: all ? undefined : p.userId!, statusId: q.status, statusKind: q.statusKind, priorityId: q.priority, categoryId: q.category,
       departmentId: q.department, levelId: all ? q.level : undefined, slaState: all ? q.sla : undefined, assigneeId: all ? assignee : undefined, unassigned: all && q.unassigned === 'true', search: q.q, limit: q.limit, offset: q.offset,
+      risk: all ? q.risk : undefined,
     });
     // AI risk badges for staff who may see them
     const risk = all && p.permissions.has('ai.use') ? await R(req).ai.riskScores(r.items.map((x) => x.id)) : undefined;

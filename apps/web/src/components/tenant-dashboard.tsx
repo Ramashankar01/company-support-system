@@ -1,11 +1,15 @@
 'use client';
 import { useId, useState } from 'react';
-import { CalendarRange } from 'lucide-react';
+import Link from 'next/link';
+import { AlertTriangle, CalendarRange } from 'lucide-react';
 import {
   BarList, ChartCard, ColumnChart, DashboardSkeleton, DataTable, FilterField, LineChart, Meter, RangeFilter, ReportView, StatTile, VizFrame,
   useLatest, useRangeFilter, useReport, type BarRow, type RangeOption,
 } from '@/components/charts';
-import { Alert, EmptyState, PageHead } from '@/components/ui';
+import { Alert, EmptyState, PageHead, useLoad } from '@/components/ui';
+import { api } from '@/lib/api';
+import { timeAgo } from '@/lib/format';
+import type { Ticket } from '@/lib/tickets';
 
 interface Kpis {
   created: number; resolved: number; escalatedTickets: number; escalationRatePct: number | null; slaBreached: number; avgFirstResponseMin: number | null;
@@ -16,7 +20,7 @@ interface Dash {
   kpis: Kpis; previous: Kpis;
   snapshot: { openNow: number; waitingNow: number; unassignedNow: number; slaBreachedNow: number; slaAtRiskNow: number; escalatedNow: number; highRiskNow: number; avgRiskNow: number | null };
   series: { buckets: string[]; created: number[]; resolved: number[]; escalations: number[]; slaFirstResponsePct: (number | null)[]; slaResolutionPct: (number | null)[] };
-  byDepartment: { id: string | null; name: string; created: number; resolved: number; avgResolutionMin: number | null; slaPct: number | null }[];
+  byDepartment: { id: string | null; name: string; created: number; resolved: number; avgResolutionMin: number | null; slaPct: number | null; avgSentiment?: number | null; highRiskCount?: number }[];
   byCategory: { name: string; count: number }[];
   byPriority: { name: string; count: number; avgResolutionMin: number | null }[];
   sentiment: Record<'very_negative' | 'negative' | 'neutral' | 'positive' | 'very_positive' | 'unanalysed', number>;
@@ -109,6 +113,8 @@ export function Body({ d, loading }: { d: Dash; loading: boolean }) {
         <StatTile label="AI high-risk open" value={String(s.highRiskNow)} hint={s.avgRiskNow === null ? 'no AI analysis yet' : `avg risk ${s.avgRiskNow}%`} />
       </div>
 
+      <EscalationRiskWatchlist />
+
       <div className="viz-grid">
         <ChartCard title="Tickets over time" sub="Created and resolved per period" legend={[{ name: 'Created', color: 'var(--v-s1)' }, { name: 'Resolved', color: 'var(--v-s2)' }]}
           table={{ columns: ['Period', 'Created', 'Resolved'], rows: d.series.buckets.map((b, i) => [b, d.series.created[i] ?? null, d.series.resolved[i] ?? null]) }}>
@@ -159,9 +165,76 @@ export function Body({ d, loading }: { d: Dash; loading: boolean }) {
 
       <section className="viz viz-card" style={{ marginTop: 16 }}>
         <h2>Department performance</h2>
-        <DataTable caption="Department performance" columns={['Department', 'Created', 'Resolved', 'Avg resolution', 'Resolution SLA met']}
-          rows={d.byDepartment.map((x) => [x.name, x.created, x.resolved, fmtMin(x.avgResolutionMin), pct(x.slaPct)])} />
+        <DataTable caption="Department performance" columns={['Department', 'Created', 'Resolved', 'Avg resolution', 'Resolution SLA met', 'Avg sentiment', 'High risk']}
+          rows={d.byDepartment.map((x) => [
+            x.name, x.created, x.resolved, fmtMin(x.avgResolutionMin), pct(x.slaPct),
+            x.avgSentiment !== undefined && x.avgSentiment !== null ? `${x.avgSentiment >= 0 ? '+' : ''}${x.avgSentiment.toFixed(2)}` : '—',
+            x.highRiskCount ?? 0,
+          ])} />
       </section>
     </VizFrame>
+  );
+}
+
+function EscalationRiskWatchlist() {
+  const load = useLoad(() => api<Ticket[]>('/tickets?risk=high&statusKind=open&limit=5'));
+  const tickets = load.data?.data;
+  const meta = load.data?.meta as { risk?: Record<string, number>; people?: Record<string, string> } | undefined;
+  const riskMap = meta?.risk ?? {};
+
+  if (!tickets || tickets.length === 0) return null;
+
+  return (
+    <section className="viz viz-card" style={{ marginTop: 16, borderLeft: '4px solid var(--danger, #ef4444)' }}>
+      <div className="row spread" style={{ marginBottom: 10 }}>
+        <div className="row" style={{ gap: 8 }}>
+          <AlertTriangle size={18} color="var(--danger, #ef4444)" aria-hidden />
+          <h2 style={{ margin: 0, fontSize: 16 }}>Active Escalation Risk Watchlist</h2>
+        </div>
+        <Link href="/agent?view=high_risk" className="sm" style={{ fontWeight: 500 }}>
+          View all high risk →
+        </Link>
+      </div>
+      <p className="muted" style={{ fontSize: 13, margin: '-4px 0 12px' }}>
+        Live open conversations flagged by AI sentiment drop and pattern analysis (risk ≥ 70%).
+      </p>
+      <div className="tablewrap">
+        <table className="rtable">
+          <thead>
+            <tr>
+              <th scope="col">#</th>
+              <th scope="col">Subject</th>
+              <th scope="col">Risk Score</th>
+              <th scope="col">Assignee</th>
+              <th scope="col">Last Updated</th>
+              <th scope="col" style={{ textAlign: 'right' }}>Review</th>
+            </tr>
+          </thead>
+          <tbody>
+            {tickets.map((t) => {
+              const r = riskMap[t.id];
+              return (
+                <tr key={t.id}>
+                  <td className="num muted cell-hide-mobile">#{t.number}</td>
+                  <td className="cell-title">
+                    <Link href={`/agent/tickets/${t.id}`}>{t.subject}</Link>
+                  </td>
+                  <td>
+                    <span className="badge bad" style={{ fontWeight: 600 }}>{r !== undefined ? `${r}%` : 'High'}</span>
+                  </td>
+                  <td className="muted">{t.assigneeId ? (meta?.people?.[t.assigneeId] ?? 'Assigned') : 'Unassigned'}</td>
+                  <td className="muted"><time dateTime={t.updatedAt}>{timeAgo(t.updatedAt)}</time></td>
+                  <td style={{ textAlign: 'right' }}>
+                    <Link href={`/agent/tickets/${t.id}`} className="btn sm">
+                      Inspect
+                    </Link>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </section>
   );
 }
