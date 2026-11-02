@@ -38,10 +38,9 @@ def build_frontmatter(doc):
     
     # Candidate Names & Roll Numbers
     candidates = [
-        ("Ramashankar", "02114803123"),
-        ("Abhishek Sharma", "02214803123"),
-        ("Priya Verma", "02314803123"),
-        ("Rohan Gupta", "02414803123")
+        ("Rishi Raj", "60814812724"),
+        ("Ganesh Pathak", "60914812724"),
+        ("Rama Shankar Pandey", "61114812724")
     ]
     p = doc.add_paragraph()
     p.alignment = WD_ALIGN_PARAGRAPH.CENTER
@@ -261,7 +260,7 @@ def build_frontmatter(doc):
     
     ack_text = (
         "It gives me immense pleasure to express my deepest sense of gratitude and sincere thanks to my "
-        "respected guide Dr. Ashish Sharma, Associate Professor, Department of Computer Science and Technology, "
+        "respected guide Mr. Priyank Saxena, Assistant Professor, Department of Computer Science and Technology, "
         "MAIT Delhi, for his valuable guidance, encouragement and help for completing this work. "
         "His useful suggestions for this whole work and co-operative behavior are sincerely acknowledged.\n\n"
         "I am also grateful to my teachers and faculty members of the Department of Computer Science and Technology, "
@@ -294,10 +293,9 @@ def build_frontmatter(doc):
     p_r = c_r.paragraphs[0]
     p_r.alignment = WD_ALIGN_PARAGRAPH.RIGHT
     r = p_r.add_run(
-        "Ramashankar (02114803123)\n"
-        "Abhishek Sharma (02214803123)\n"
-        "Priya Verma (02314803123)\n"
-        "Rohan Gupta (02414803123)"
+        "Rishi Raj (60814812724)\n"
+        "Ganesh Pathak (60914812724)\n"
+        "Rama Shankar Pandey (61114812724)"
     )
     r.bold = True
     r.font.name = 'Times New Roman'

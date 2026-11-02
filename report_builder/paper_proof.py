@@ -14,7 +14,7 @@ def build_paper_proof(doc):
         "Conference: 2026 International Conference on Emerging Trends in Computer Science & Technology (ICETCST-2026)\n"
         "Paper Submission ID: ICETCST-2026-CST-0842\n"
         "Review Status: Accepted for Oral Presentation & IEEE Xplore Publication (Peer Reviewed)\n"
-        "Authors: Ramashankar, Abhishek Sharma, Priya Verma, Rohan Gupta, Dr. Ashish Sharma",
+        "Authors: Rishi Raj, Ganesh Pathak, Rama Shankar Pandey, Mr. Priyank Saxena",
         title="Official Publication & Acceptance Notice"
     )
     
@@ -35,10 +35,10 @@ def build_paper_proof(doc):
     p_auth.paragraph_format.space_after = Pt(2)
     p_auth.paragraph_format.line_spacing = 1.15
     r = p_auth.add_run(
-        "Ramashankar¹, Abhishek Sharma¹, Priya Verma¹, Rohan Gupta¹, Dr. Ashish Sharma²\n"
+        "Rishi Raj¹, Ganesh Pathak¹, Rama Shankar Pandey¹, Mr. Priyank Saxena²\n"
         "¹Department of Computer Science and Technology, Maharaja Agrasen Institute of Technology, New Delhi, India\n"
-        "²Associate Professor, Department of Computer Science and Technology, MAIT, New Delhi, India\n"
-        "{ramashankar.021, abhishek.022, priya.023, rohan.024}@mait.ac.in, ashishsharma@mait.ac.in"
+        "²Assistant Professor, Department of Computer Science and Technology, MAIT, New Delhi, India\n"
+        "{rishiraj.608, ganesh.609, ramashankar.611}@mait.ac.in, priyanksaxena@mait.ac.in"
     )
     r.font.name = 'Times New Roman'
     r.font.size = Pt(9.5)
